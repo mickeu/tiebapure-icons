@@ -1,0 +1,39 @@
+name: actool
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile app icon catalog
+        run: |
+          mkdir -p out
+          xcrun actool TiebaPure/Resources/Assets.xcassets \
+            --compile out \
+            --platform iphoneos \
+            --minimum-deployment-target 16.4 \
+            --app-icon AppIcon \
+            --target-device iphone \
+            --target-device ipad \
+            --output-partial-info-plist out/partial.plist \
+            --errors --warnings
+          echo '--- output'
+          ls -l out
+          echo '--- partial plist'
+          plutil -p out/partial.plist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets
+          path: out
+          if-no-files-found: error
